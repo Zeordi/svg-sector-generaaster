@@ -1,1 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SVG Sector Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: 600;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input[type="number"],
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+
+        input[type="number"]:focus,
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #333;
+        }
+
+        .unit-toggle {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .unit-toggle label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .unit-toggle input[type="radio"] {
+            width: auto;
+            margin: 0;
+        }
+
+        .unit-toggle input[type="radio"]:checked + span {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .unit-toggle label:has(input:checked) {
+            border-color: #333;
+            background: #f9f9f9;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #38a169;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(72, 187, 120, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .preview-container {
+            margin-top: 30px;
+            padding: 30px;
+            background: #fafafa;
+            border-radius: 4px;
+            min-height: 300px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid #e0e0e0;
+        }
+
+        .preview-container svg {
+            max-width: 100%;
+            max-height: 300px;
+        }
+
+        .error-message {
+            color: #e53e3e;
+            margin-top: 10px;
+            padding: 10px;
+            background: #fed7d7;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .loading {
+            color: #666;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 SVG Sector Generator</h1>
+        
+        <form id="sectorForm">
+            <div class="form-group">
+                <label for="radius">Radius</label>
+                <input 
+                    type="number" 
+                    id="radius" 
+                    name="radius" 
+                    step="0.1" 
+                    min="0.1" 
+                    value="100" 
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="angle">Angle</label>
+                <input 
+                    type="text" 
+                    id="angle" 
+                    name="angle" 
+                    value="90" 
+                    placeholder="90"
+                    required
+                >
+                <small id="angleHint" style="color: #666; font-size: 12px; display: block; margin-top: 4px;">
+                    Enter angle in degrees
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label>Unit</label>
+                <div class="unit-toggle">
+                    <label>
+                        <input type="radio" name="unit" value="deg" checked>
+                        <span>Degrees</span>
+                    </label>
+                    <label>
+                        <input type="radio" name="unit" value="rad">
+                        <span>Radians</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="error-message" id="errorMessage"></div>
+
+            <div class="button-group">
+                <button type="submit" class="btn-primary" id="generateBtn">
+                    Generate Preview
+                </button>
+                <button type="button" class="btn-secondary" id="downloadBtn" disabled>
+                    Download SVG
+                </button>
+            </div>
+        </form>
+
+        <div class="preview-container" id="previewContainer">
+            <div style="color: #999;">Preview will appear here</div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('sectorForm');
+        const generateBtn = document.getElementById('generateBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const previewContainer = document.getElementById('previewContainer');
+        const errorMessage = document.getElementById('errorMessage');
+        
+        let currentParams = { radius: 100, angle: 90, unit: 'deg' };
+        let isValid = false;
+
+        // Parse pi expressions (e.g., "pi", "2*pi", "pi/2")
+        function parseAngle(value, unit) {
+            if (unit === 'deg') {
+                const num = parseFloat(value);
+                return isNaN(num) ? null : num;
+            } else {
+                // For radians, try to parse pi expressions
+                const str = value.toString().trim().toLowerCase();
+                
+                // If empty, return null
+                if (str === '') {
+                    return null;
+                }
+                
+                // If it's just a number, parse it directly
+                if (/^-?\d*\.?\d+$/.test(str)) {
+                    const num = parseFloat(str);
+                    return isNaN(num) ? null : num;
+                }
+                
+                // Check if it contains "pi" (case insensitive)
+                if (!/pi/.test(str)) {
+                    // No pi, try parsing as regular number
+                    const num = parseFloat(str);
+                    return isNaN(num) ? null : num;
+                }
+                
+                // Replace pi with Math.PI (case insensitive, handle "pi" anywhere)
+                let expression = str.replace(/pi/gi, 'Math.PI');
+                
+                // Normalize whitespace around operators
+                expression = expression.replace(/\s*\*\s*/g, '*');
+                expression = expression.replace(/\s*\/\s*/g, '/');
+                expression = expression.replace(/\s*\+\s*/g, '+');
+                expression = expression.replace(/\s*-\s*/g, '-');
+                expression = expression.replace(/\s+/g, ''); // Remove all remaining spaces
+                
+                // Only allow safe characters: digits, Math.PI letters, operators, parentheses, dots
+                // Allow: 0-9, +, -, *, /, (, ), ., M, a, t, h, P, I
+                if (!/^[\d\+\-\*\/\(\)\.MathPI]+$/.test(expression)) {
+                    return null;
+                }
+                
+                try {
+                    // Evaluate the expression safely
+                    const result = Function('"use strict"; return ' + expression)();
+                    return typeof result === 'number' && isFinite(result) ? result : null;
+                } catch (e) {
+                    return null;
+                }
+            }
+        }
+
+        // Validate inputs
+        function validateInputs() {
+            const radiusValue = document.getElementById('radius').value.trim();
+            const angleInput = document.getElementById('angle').value.trim();
+            const unit = document.querySelector('input[name="unit"]:checked').value;
+
+            // Validate radius
+            const radius = parseFloat(radiusValue);
+            if (radiusValue === '' || radius <= 0 || isNaN(radius)) {
+                showError('Radius must be greater than 0');
+                isValid = false;
+                downloadBtn.disabled = true;
+                return false;
+            }
+
+            // Validate angle
+            if (angleInput === '') {
+                showError(unit === 'rad' 
+                    ? 'Enter angle (e.g., pi, 2*pi, pi/2, or a number)' 
+                    : 'Enter angle');
+                isValid = false;
+                downloadBtn.disabled = true;
+                return false;
+            }
+
+            const angle = parseAngle(angleInput, unit);
+            if (angle === null) {
+                // Check if it's a partial pi expression (allow while typing)
+                if (unit === 'rad' && /^[pi\d\+\-\*\/\(\)\.\s]*$/i.test(angleInput) && angleInput.length > 0) {
+                    // Looks like a valid pi expression being typed, don't show error yet
+                    downloadBtn.disabled = true;
+                    isValid = false;
+                    hideError();
+                    return false;
+                }
+                showError(unit === 'rad' 
+                    ? 'Invalid angle. Use numbers or pi expressions like: pi, 2*pi, pi/2, pi/4' 
+                    : 'Angle must be a number >= 0');
+                isValid = false;
+                downloadBtn.disabled = true;
+                return false;
+            }
+            if (angle < 0) {
+                showError('Angle must be >= 0');
+                isValid = false;
+                downloadBtn.disabled = true;
+                return false;
+            }
+
+            hideError();
+            isValid = true;
+            currentParams = { radius, angle, unit };
+            downloadBtn.disabled = false;
+            return true;
+        }
+
+        // Show error message
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('show');
+        }
+
+        // Hide error message
+        function hideError() {
+            errorMessage.classList.remove('show');
+        }
+
+        // Generate preview
+        async function generatePreview(e) {
+            e.preventDefault();
+            
+            if (!validateInputs()) {
+                return;
+            }
+
+            generateBtn.disabled = true;
+            generateBtn.textContent = 'Generating...';
+            previewContainer.innerHTML = '<div class="loading">Generating SVG...</div>';
+
+            try {
+                const response = await fetch('/svg', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(currentParams)
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Failed to generate SVG');
+                }
+
+                const svgText = await response.text();
+                previewContainer.innerHTML = svgText;
+                hideError();
+            } catch (error) {
+                showError(error.message || 'Failed to generate SVG. Please check your inputs.');
+                previewContainer.innerHTML = '<div style="color: #d32f2f;">Error generating preview</div>';
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.textContent = 'Generate Preview';
+            }
+        }
+
+        // Download SVG
+        function downloadSVG() {
+            if (!isValid || !validateInputs()) {
+                showError('Please generate a valid preview first');
+                return;
+            }
+
+            const params = new URLSearchParams({
+                radius: currentParams.radius.toString(),
+                angle: currentParams.angle.toString(),
+                unit: currentParams.unit
+            });
+
+            window.location.href = `/download?${params.toString()}`;
+        }
+
+        // Event listeners
+        form.addEventListener('submit', generatePreview);
+        downloadBtn.addEventListener('click', downloadSVG);
+        
+        // Update placeholder and hint based on unit
+        function updateAngleInput() {
+            const unit = document.querySelector('input[name="unit"]:checked').value;
+            const angleInput = document.getElementById('angle');
+            const angleHint = document.getElementById('angleHint');
+            
+            if (unit === 'rad') {
+                angleInput.placeholder = 'pi/2 or 1.5708';
+                angleHint.textContent = 'For radians: use pi, 2*pi, pi/2, pi/4, etc.';
+            } else {
+                angleInput.placeholder = '90';
+                angleHint.textContent = 'Enter angle in degrees';
+            }
+            validateInputs();
+        }
+
+        // Validate on input change
+        document.getElementById('radius').addEventListener('input', validateInputs);
+        document.getElementById('angle').addEventListener('input', validateInputs);
+        document.querySelectorAll('input[name="unit"]').forEach(radio => {
+            radio.addEventListener('change', updateAngleInput);
+        });
+
+        // Initial setup
+        updateAngleInput();
+    </script>
+</body>
+</html>
